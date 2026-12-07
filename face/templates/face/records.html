@@ -1,0 +1,32 @@
+{% extends "face/base.html" %}
+{% block title %}识别记录 - 简易人脸识别系统{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>识别记录</h2>
+  {% if records %}
+  <table>
+    <tr>
+      <th>抓拍</th><th>结果</th><th>命中人员</th><th>相似度</th><th>时间</th><th>详情</th>
+    </tr>
+    {% for record in records %}
+    <tr>
+      <td><img src="{{ record.capture.url }}" class="thumb" alt="抓拍"></td>
+      <td>
+        {% if record.result == 'success' %}
+          <span class="tag success">识别成功</span>
+        {% else %}
+          <span class="tag unknown">未识别</span>
+        {% endif %}
+      </td>
+      <td>{{ record.person.name|default:"—" }}</td>
+      <td>{{ record.similarity }}</td>
+      <td>{{ record.created_at|date:"Y-m-d H:i:s" }}</td>
+      <td><a href="{% url 'result' record.id %}">查看</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">暂无识别记录，先去<a href="{% url 'index' %}">人脸识别</a>页面抓拍一次。</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "face/base.html" %}
+{% block title %}人员管理 - 简易人脸识别系统{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>人员管理</h2>
+  <p class="muted">共 {{ total }} 人，信息可随时修改或删除。</p>
+
+  <!-- 搜索：按姓名或工号 -->
+  <form method="get" style="display:flex; gap:10px; margin-top:16px;">
+    <input type="text" name="q" value="{{ keyword }}" placeholder="输入姓名或工号搜索" style="flex:1;">
+    <button type="submit" class="btn">搜索</button>
+    {% if keyword %}<a class="btn secondary" href="{% url 'people' %}">清空</a>{% endif %}
+  </form>
+
+  {% if people %}
+  <table>
+    <tr><th>照片</th><th>姓名</th><th>工号/学号</th><th>登记时间</th><th>修改时间</th><th>操作</th></tr>
+    {% for person in people %}
+    <tr>
+      <td><img src="{{ person.photo.url }}" class="thumb" alt="人员照片"></td>
+      <td>{{ person.name }}</td>
+      <td>{{ person.employee_id|default:"-" }}</td>
+      <td>{{ person.created_at|date:"Y-m-d H:i" }}</td>
+      <td>{{ person.updated_at|date:"Y-m-d H:i" }}</td>
+      <td>
+        <a href="{% url 'person_edit' person.id %}">修改</a>
+        <!-- 删除必须 POST，且二次确认 -->
+        <form method="post" action="{% url 'person_delete' person.id %}" style="display:inline;"
+              onsubmit="return confirm('确定删除 {{ person.name }} 吗？删除后不可恢复。');">
+          {% csrf_token %}
+          <button type="submit" style="background:none; border:none; color:#dc2626; cursor:pointer; font-size:14px;">删除</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted" style="margin-top:16px;">
+    {% if keyword %}没有匹配“{{ keyword }}”的人员。{% else %}底库还是空的，先去<a href="{% url 'enroll' %}">人脸入库</a>添加。{% endif %}
+  </p>
+  {% endif %}
+</div>
+{% endblock %}

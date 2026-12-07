@@ -1,0 +1,112 @@
+{% extends "face/base.html" %}
+{% block title %}人脸入库 - 简易人脸识别系统{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>人脸入库</h2>
+  <p class="muted">
+    上传一张照片，或直接用摄像头拍一张。系统会自动检测照片里有几个人，
+    从左到右编号 1、2、3……，然后逐个与库中已有人员比对并填写信息。
+  </p>
+
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+  <!-- 方式一：上传文件；方式二：摄像头拍照。两者都提交到同一个检测接口 -->
+  <form method="post" action="{% url 'enroll_detect' %}" enctype="multipart/form-data" id="uploadForm">
+    {% csrf_token %}
+
+    <!-- 摄像头拍到的照片以 base64 放进这个隐藏域 -->
+    <input type="hidden" name="image" id="imageInput">
+
+    <div class="row" style="margin-top: 16px;">
+      <div class="column">
+        <label>方式一：上传照片</label>
+        <input type="file" name="photo" id="photoInput" accept="image/*">
+        <p class="muted" style="margin-top:6px;">支持单人照或多人合影（jpg / png）。</p>
+      </div>
+
+      <div class="column">
+        <label>方式二：摄像头拍照</label>
+        <video id="video" autoplay playsinline style="display:none;"></video>
+        <canvas id="canvas" style="display:none;"></canvas>
+        <img id="snapPreview" style="display:none; width:100%; border-radius:10px;" alt="拍摄预览">
+        <div style="margin-top:8px; display:flex; gap:8px;">
+          <button type="button" class="btn secondary" onclick="openCamera()">打开摄像头</button>
+          <button type="button" class="btn" id="snapBtn" onclick="snap()" disabled>拍照并立即检测</button>
+        </div>
+        <p class="error" id="camError" style="margin-top:8px;"></p>
+      </div>
+    </div>
+
+    <p style="margin-top: 20px;">
+      <button type="submit" class="btn success">开始检测并编号</button>
+    </p>
+  </form>
+</div>
+
+<!-- 最近批次的入库任务，方便回看处理进度 -->
+{% if batches %}
+<div class="card" style="margin-top: 20px;">
+  <h2>最近的入库批次</h2>
+  <table>
+    <tr><th>批次</th><th>原始照片</th><th>检出人数</th><th>时间</th><th>继续处理</th></tr>
+    {% for batch in batches %}
+    <tr>
+      <td>#{{ batch.id }}</td>
+      <td><img src="{{ batch.source_image.url }}" class="thumb" alt="原始照片"></td>
+      <td>{{ batch.face_count }}</td>
+      <td>{{ batch.created_at|date:"Y-m-d H:i" }}</td>
+      <td>
+        <a href="{% url 'enroll_step' batch.id 1 %}">从 1 号开始</a> ·
+        <a href="{% url 'enroll_done' batch.id %}">查看汇总</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<script>
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const imageInput = document.getElementById('imageInput');
+  const snapPreview = document.getElementById('snapPreview');
+  const camError = document.getElementById('camError');
+  const snapBtn = document.getElementById('snapBtn');
+
+  // 打开摄像头
+  async function openCamera() {
+    camError.textContent = '';
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      video.srcObject = stream;
+      video.style.display = 'block';
+      snapBtn.disabled = false;
+    } catch (err) {
+      camError.textContent = '无法打开摄像头：' + err.message + '（请授权，并用 localhost/127.0.0.1 访问）';
+    }
+  }
+
+  // 拍照：把当前画面转成 base64，填入隐藏域后直接提交检测
+  function snap() {
+    if (!video.videoWidth) {
+      camError.textContent = '摄像头尚未准备好';
+      return;
+    }
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+    imageInput.value = dataUrl;
+    snapPreview.src = dataUrl;
+    snapPreview.style.display = 'block';
+    // 拍照走摄像头通道，清空文件选择，避免同时提交两个来源
+    document.getElementById('photoInput').value = '';
+    document.getElementById('uploadForm').submit();
+  }
+
+  // 选了文件就清空拍照结果，保证只有一个来源
+  document.getElementById('photoInput').addEventListener('change', function () {
+    if (this.files.length) { imageInput.value = ''; }
+  });
+</script>
+{% endblock %}

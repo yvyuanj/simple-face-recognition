@@ -1,0 +1,32 @@
+{% extends "face/base.html" %}
+{% block title %}修改人员 - 简易人脸识别系统{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 560px;">
+  <h2>修改人员信息</h2>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+  <div class="row" style="margin-top:12px;">
+    <div class="column" style="max-width:160px;">
+      <img src="{{ person.photo.url }}" style="width:100%; border-radius:10px;" alt="当前照片">
+      <p class="muted" style="margin-top:6px;">当前照片</p>
+    </div>
+
+    <div class="column">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label>姓名 *</label>
+        <input type="text" name="name" value="{{ person.name }}" required>
+        <label>工号/学号</label>
+        <input type="text" name="employee_id" value="{{ person.employee_id }}">
+        <label>替换照片（可不选）</label>
+        <input type="file" name="photo" accept="image/*">
+        <p class="muted" style="margin-top:6px;">上传后会自动裁出其中的人脸作为新登记照。</p>
+        <p style="margin-top:18px; display:flex; gap:10px;">
+          <button type="submit" class="btn success">保存修改</button>
+          <a class="btn secondary" href="{% url 'people' %}">取消</a>
+        </p>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

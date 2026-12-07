@@ -1,0 +1,104 @@
+{% extends "face/base.html" %}
+{% block title %}第 {{ face.index_no }} 号 - 人脸入库{% endblock %}
+{% block content %}
+<div class="card">
+  <!-- 顶部：批次与进度 -->
+  <p class="muted">批次 #{{ batch.id }} · 共检出 {{ total }} 人</p>
+  <h2>第 {{ face.index_no }} 号 / {{ total }}</h2>
+
+  <!-- 进度条 -->
+  <div style="height: 8px; background:#e5e7eb; border-radius: 999px; margin: 10px 0 20px;">
+    <div style="height:8px; width: {{ percent }}%; background:#2563eb; border-radius:999px;"></div>
+  </div>
+
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+  <div class="row">
+    <!-- 左：本编号对应的人脸裁剪图 -->
+    <div class="column" style="max-width: 220px;">
+      <img src="{{ face.crop.url }}" style="width:100%; border-radius:12px;" alt="第{{ face.index_no }}号人脸">
+      <p class="muted" style="margin-top:8px;">第 {{ face.index_no }} 号人脸</p>
+    </div>
+
+    <!-- 右：比对结果 + 信息表单 -->
+    <div class="column">
+      {% if face.status == 'saved' %}
+        <p><span class="tag success">已入库</span></p>
+        <p style="margin-top:12px;">该编号已保存为：<strong>{{ face.person.name }}</strong>
+          {% if face.person.employee_id %}（{{ face.person.employee_id }}）{% endif %}</p>
+        <p style="margin-top:20px;">
+          <a class="btn" href="{{ next_url }}">继续下一位</a>
+        </p>
+
+      {% elif face.matched_person %}
+        <!-- 命中库中已有人员：明确提示“人物已存在” -->
+        <div style="background:#fef2f2; border-left:4px solid #dc2626; padding:14px 16px; border-radius:8px;">
+          <p><strong style="color:#b91c1c;">⚠ 人物已存在</strong></p>
+          {% if face.note == '信息重复' %}
+            <p style="margin-top:8px;">
+              库中已有 <strong>同名且同工号</strong> 的记录：
+              <strong>{{ face.matched_person.name }}</strong>
+              {% if face.matched_person.employee_id %}（{{ face.matched_person.employee_id }}）{% endif %}
+            </p>
+          {% else %}
+            <p style="margin-top:8px;">
+              该人脸与库中人员 <strong>{{ face.matched_person.name }}</strong>
+              {% if face.matched_person.employee_id %}（{{ face.matched_person.employee_id }}）{% endif %}
+              的相似度为 <strong>{{ face.matched_score }}</strong>
+              （判定线 {{ threshold }}，距离 ≤ 65）。
+            </p>
+          {% endif %}
+          <p class="muted" style="margin-top:6px;">
+            已自动跳过，避免重复入库。如确实是另一个人，可在下方强制新建。
+          </p>
+        </div>
+
+        <form method="post" style="margin-top:18px;">
+          {% csrf_token %}
+          <button type="submit" name="action" value="skip" class="btn secondary">跳过，看下一位</button>
+        </form>
+
+        <details style="margin-top:18px;">
+          <summary style="cursor:pointer; color:#6b7280;">确实是另一个人？仍然新建</summary>
+          <form method="post" style="margin-top:12px;">
+            {% csrf_token %}
+            <!-- force_save：跳过姓名+工号查重，仅凭人工确认新建 -->
+            <input type="hidden" name="action" value="force_save">
+            <label>姓名 *</label>
+            <input type="text" name="name" placeholder="请输入姓名" required>
+            <label>工号/学号</label>
+            <input type="text" name="employee_id">
+            <p style="margin-top:14px;">
+              <button type="submit" class="btn success">保存为新人员</button>
+            </p>
+          </form>
+        </details>
+
+      {% else %}
+        <!-- 未命中：正常填写信息入库 -->
+        <p><span class="tag success">库中暂无此人</span>
+           <span class="muted">（最相似得分 {{ face.matched_score }}，判定线 {{ threshold }}）
+           · 保存时会再校验一次姓名+工号是否重复</span></p>
+
+        <form method="post" style="margin-top:16px;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save">
+          <label>姓名 *</label>
+          <input type="text" name="name" autofocus required>
+          <label>工号/学号</label>
+          <input type="text" name="employee_id">
+          <p style="margin-top:18px; display:flex; gap:10px;">
+            <button type="submit" class="btn success">保存并继续下一位</button>
+            <button type="submit" name="action" value="skip" class="btn secondary">跳过此人</button>
+          </p>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <p style="margin-top:24px;">
+    <a href="{% url 'enroll_done' batch.id %}">直接查看本批次汇总</a>
+    · <a href="{% url 'enroll' %}">重新上传</a>
+  </p>
+</div>
+{% endblock %}

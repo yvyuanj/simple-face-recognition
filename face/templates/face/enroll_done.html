@@ -1,0 +1,57 @@
+{% extends "face/base.html" %}
+{% block title %}入库完成 - 简易人脸识别系统{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>批次 #{{ batch.id }} 处理完成</h2>
+  <p class="muted">原始照片共检出 {{ batch.face_count }} 人。</p>
+
+  <!-- 四类结果统计 -->
+  <div class="row" style="margin-top:18px;">
+    <div class="column" style="background:#ecfdf5; padding:14px; border-radius:10px;">
+      <p class="muted">新入库</p>
+      <p style="font-size:24px; font-weight:bold; color:#047857;">{{ summary.saved|length }}</p>
+    </div>
+    <div class="column" style="background:#fef2f2; padding:14px; border-radius:10px;">
+      <p class="muted">人物已存在</p>
+      <p style="font-size:24px; font-weight:bold; color:#b91c1c;">{{ summary.exists|length }}</p>
+    </div>
+    <div class="column" style="background:#f3f4f6; padding:14px; border-radius:10px;">
+      <p class="muted">已跳过</p>
+      <p style="font-size:24px; font-weight:bold; color:#4b5563;">{{ summary.skip|length }}</p>
+    </div>
+    <div class="column" style="background:#fffbeb; padding:14px; border-radius:10px;">
+      <p class="muted">待处理</p>
+      <p style="font-size:24px; font-weight:bold; color:#b45309;">{{ summary.pending|length }}</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top:26px;">逐号明细</h3>
+  <table>
+    <tr><th>编号</th><th>人脸</th><th>状态</th><th>对应人员 / 提示</th><th>相似度</th><th>操作</th></tr>
+    {% for face in batch.faces.all %}
+    <tr>
+      <td>#{{ face.index_no }}</td>
+      <td><img src="{{ face.crop.url }}" class="thumb" alt="人脸"></td>
+      <td>
+        {% if face.status == 'saved' %}<span class="tag success">已入库</span>
+        {% elif face.status == 'exists' %}<span class="tag unknown">人物已存在</span>
+        {% elif face.status == 'skip' %}<span class="tag">已跳过</span>
+        {% else %}<span class="tag">待编辑</span>{% endif %}
+      </td>
+      <td>
+        {% if face.person %}{{ face.person.name }}
+        {% elif face.matched_person %}库中：{{ face.matched_person.name }}
+        {% else %}—{% endif %}
+      </td>
+      <td>{{ face.matched_score }}</td>
+      <td><a href="{% url 'enroll_step' batch.id face.index_no %}">编辑</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <p style="margin-top:24px; display:flex; gap:10px;">
+    <a class="btn" href="{% url 'people' %}">去人员管理</a>
+    <a class="btn secondary" href="{% url 'enroll' %}">再传一张</a>
+  </p>
+</div>
+{% endblock %}

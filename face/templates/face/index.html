@@ -1,0 +1,74 @@
+{% extends "face/base.html" %}
+{% block title %}人脸识别 - 简易人脸识别系统{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>人脸识别</h2>
+  <p class="muted">底库已登记 {{ person_count }} 人；相似度阈值 {{ threshold }}。
+     流程：打开摄像头 → 对准面部 → 抓拍 → 提交后台比对。</p>
+
+  <div class="row" style="margin-top: 18px;">
+    <!-- 左侧：实时摄像头画面 -->
+    <div class="column">
+      <video id="video" autoplay playsinline></video>
+      <div style="margin-top: 12px; display: flex; gap: 10px;">
+        <button type="button" class="btn secondary" id="openBtn" onclick="openCamera()">打开摄像头</button>
+        <button type="button" class="btn success" id="captureBtn" onclick="capture()" disabled>抓拍</button>
+      </div>
+      <p class="error" id="camError" style="margin-top:10px;"></p>
+    </div>
+
+    <!-- 右侧：抓拍预览 -->
+    <div class="column">
+      <canvas id="canvas" style="display:none;"></canvas>
+      <img id="preview" class="thumb" style="width:100%; height:auto; display:none;" alt="抓拍预览">
+      <p class="muted" id="tip" style="margin-top:10px;">抓拍后将自动提交到后台比对。</p>
+    </div>
+  </div>
+
+  <!-- 抓拍图片以 base64 形式随表单提交到后端 -->
+  <form method="post" action="{% url 'capture' %}" id="captureForm">
+    {% csrf_token %}
+    <input type="hidden" name="image" id="imageInput">
+  </form>
+</div>
+
+<script>
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const preview = document.getElementById('preview');
+  const imageInput = document.getElementById('imageInput');
+  const camError = document.getElementById('camError');
+  const captureBtn = document.getElementById('captureBtn');
+  let stream = null;
+
+  // 打开浏览器摄像头
+  async function openCamera() {
+    camError.textContent = '';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      video.srcObject = stream;
+      captureBtn.disabled = false;
+    } catch (err) {
+      camError.textContent = '无法打开摄像头：' + err.message + '（请确认已授权，且通过 localhost 访问）';
+    }
+  }
+
+  // 从视频帧抓拍到 canvas，并转成 base64 提交
+  function capture() {
+    if (!video.videoWidth) {
+      camError.textContent = '摄像头尚未准备好';
+      return;
+    }
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    // 转成 JPEG 的 dataURL
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    preview.src = dataUrl;
+    preview.style.display = 'block';
+    imageInput.value = dataUrl;
+    // 提交表单，进入后台比对流程
+    document.getElementById('captureForm').submit();
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 虚拟环境
+venv/
+.venv/
+env/
+
+# Django 本地数据：数据库里含真实姓名/工号，不提交
+db.sqlite3
+*.sqlite3
+
+# 用户上传的照片：含真实人脸，不提交
+media/
+
+# IDE
+.idea/
+.vscode/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 日志
+*.log

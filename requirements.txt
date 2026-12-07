@@ -1,0 +1,6 @@
+# 本项目运行所需依赖（Python 3.9 下验证通过）
+Django==4.2.30
+numpy
+pillow
+# OpenCV 含 Haar 人脸检测器与 LBPH 人脸识别器（contrib 版本才有 cv2.face）
+opencv-contrib-python-headless==4.10.0.84

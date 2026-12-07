@@ -1,0 +1,51 @@
+{% extends "face/base.html" %}
+{% block title %}识别结果 - 简易人脸识别系统{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>识别结果</h2>
+
+  <div class="row">
+    <!-- 抓拍图 -->
+    <div class="column">
+      <p class="muted">本次抓拍</p>
+      <img src="{{ record.capture.url }}" class="thumb" style="width:100%; height:auto;" alt="抓拍图">
+    </div>
+
+    <!-- 结果信息 -->
+    <div class="column">
+      {% if record.result == 'success' %}
+        <p><span class="tag success">识别成功</span></p>
+        <p style="margin-top:14px;">命中人员：<strong>{{ record.person.name }}</strong>
+           {% if record.person.employee_id %}（{{ record.person.employee_id }}）{% endif %}</p>
+      {% else %}
+        <p><span class="tag unknown">未识别</span></p>
+        <p style="margin-top:14px;">底库中没有找到相似度达到阈值（{{ threshold }}）的人员。</p>
+      {% endif %}
+      <p style="margin-top:14px;">最高相似度：<strong>{{ record.similarity }}</strong></p>
+      <p class="muted" style="margin-top:6px;">识别时间：{{ record.created_at|date:"Y-m-d H:i:s" }}</p>
+
+      <div style="margin-top:20px; display:flex; gap:10px;">
+        <a class="btn" href="{% url 'index' %}">再次识别</a>
+        <a class="btn secondary" href="{% url 'records' %}">查看记录</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 与底库的相似度排名 -->
+  {% if matches %}
+  <h3 style="margin-top:28px;">底库比对排名</h3>
+  <table>
+    <tr><th>照片</th><th>姓名</th><th>工号/学号</th><th>相似度</th><th>是否命中</th></tr>
+    {% for person, score in matches %}
+    <tr>
+      <td><img src="{{ person.photo.url }}" class="thumb" alt="底库照片"></td>
+      <td>{{ person.name }}</td>
+      <td>{{ person.employee_id|default:"-" }}</td>
+      <td>{{ score }}</td>
+      <td>{% if person.id == record.person_id %}<span class="tag success">命中</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</div>
+{% endblock %}
